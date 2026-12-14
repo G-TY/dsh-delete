@@ -1,6 +1,6 @@
 {
   "name": "dsh-delete",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "Delete archived DSH sessions for real: a red 「删除对话」 item at the bottom of the session menu, with a DSH-styled confirm dialog.",
   "license": "MIT",

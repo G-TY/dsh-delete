@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- IM dispatcher sessions (QQ / WeChat / Feishu bots, `im-<hex>` ids) can now be deleted: the id check used to accept only `session-<uuid>` and refused every IM row with 「会话 ID 不合法」. Separators and dots are still rejected.
+
 ## 0.4.1
 
 - The billion-context (bili) index cleanup is now a **setting, off by default**. When it is off, deleting a session leaves `index.db` untouched and the response reports `bili: { skipped: true }`.

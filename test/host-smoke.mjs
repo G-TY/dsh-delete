@@ -74,6 +74,8 @@ const ARCHIVED = 'session-11111111-2222-3333-4444-555555555555'
 const LIVE = 'session-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 const ARCHIVED_RUNNING = 'session-22222222-3333-4444-5555-666666666666'
 const ARCHIVED_NO_FILES = 'session-33333333-4444-5555-6666-777777777777'
+// IM dispatcher sessions use an `im-` id instead of `session-<uuid>`.
+const ARCHIVED_IM = 'im-9f8e7d6c5b4a39281706f5e4d3c2b1a0'
 
 async function seed(sessionId, projection) {
   const dir = path.join(home, 'sessions', '--D-test--', sessionId)
@@ -90,7 +92,9 @@ const running = { turnBoundary: { val: { openTurnStartSeq: 4 } }, approvalState:
 await seed(ARCHIVED, closed)
 await seed(LIVE, closed)
 await seed(ARCHIVED_RUNNING, running)
+await seed(ARCHIVED_IM, closed)
 memberIds.push(ARCHIVED, LIVE, ARCHIVED_RUNNING, ARCHIVED_NO_FILES)
+memberIds.push(ARCHIVED_IM)
 
 // Give the stand-in index a ledger row for every seeded session, so the purge
 // has something to remove and the plan-ahead paths can be told apart.
@@ -117,13 +121,16 @@ function biliSessionRows(sessionId) {
   }
 }
 
-for (const id of [ARCHIVED, LIVE, ARCHIVED_RUNNING, ARCHIVED_NO_FILES]) biliRows(id)
+for (const id of [ARCHIVED, LIVE, ARCHIVED_RUNNING, ARCHIVED_NO_FILES, ARCHIVED_IM]) biliRows(id)
 
 await fsp.mkdir(path.join(home, 'storages'), { recursive: true })
 await fsp.writeFile(
   path.join(home, 'storages', 'workspace.json'),
   JSON.stringify({
-    global: { archivedSessionIds: [ARCHIVED, ARCHIVED_RUNNING, ARCHIVED_NO_FILES], pinnedSessionIds: [] },
+    global: {
+      archivedSessionIds: [ARCHIVED, ARCHIVED_RUNNING, ARCHIVED_NO_FILES, ARCHIVED_IM],
+      pinnedSessionIds: [],
+    },
     tables: { workspaces: {} },
   }),
 )
@@ -201,6 +208,10 @@ assert.equal(result.status, 400)
 result = await call({ body: payload('../../etc') })
 assert.equal(result.status, 400)
 
+// ...and no im- id may smuggle a separator either.
+result = await call({ body: payload('im-..\\..\\etc') })
+assert.equal(result.status, 400)
+
 // A live (not archived) session must be refused even though its files exist.
 result = await call({ body: payload(LIVE) })
 assert.equal(result.status, 409)
@@ -238,6 +249,15 @@ assert.ok(detached.includes(ARCHIVED))
 assert.ok(unarchived.includes(ARCHIVED))
 assert.ok(!workspace.sessionIds.includes(ARCHIVED), 'the row must leave the workspace')
 assert.deepEqual(emitted.at(-1), ['api-session/removed', ARCHIVED], 'the browser must be told to drop the row')
+
+// IM sessions are ordinary archived sessions once the id shape is understood.
+result = await call({ body: payload(ARCHIVED_IM) })
+assert.equal(result.status, 200, 'an im- session id must be deletable')
+assert.equal(result.payload.removed, 1)
+assert.ok(!fs.existsSync(path.join(home, 'sessions', '--D-test--', ARCHIVED_IM)))
+assert.ok(!fs.existsSync(path.join(home, 'storages', 'session_projcache', 'sessions', `${ARCHIVED_IM}.json`)))
+assert.ok(detached.includes(ARCHIVED_IM))
+assert.deepEqual(emitted.at(-1), ['api-session/removed', ARCHIVED_IM])
 
 // Turning the switch on persists it, and only then is the index edited.
 const enabled = await callSettings({ method: 'POST', body: JSON.stringify({ purgeBiliIndex: true }) })
@@ -277,9 +297,7 @@ assert.equal(result.payload.removed, 0)
 // Every path that removes a row announced it exactly once, and no refused
 // request leaked an announcement.
 const announcements = emitted.filter((entry) => entry[0] === 'api-session/removed').map((entry) => entry[1])
-assert.deepEqual(announcements, [ARCHIVED_NO_FILES, ARCHIVED, ARCHIVED_NO_FILES, ARCHIVED])
+assert.deepEqual(announcements, [ARCHIVED_NO_FILES, ARCHIVED, ARCHIVED_IM, ARCHIVED_NO_FILES, ARCHIVED])
 
 console.log('all host-half checks passed')
 await fsp.rm(home, { recursive: true, force: true })
-
-

@@ -39,7 +39,12 @@ export const inject = ['webServer', 'workspaceRegistry']
 
 const ROUTE_PATH = '/dsh-delete/delete'
 const SETTINGS_PATH = '/dsh-delete/settings'
-const SESSION_ID = /^session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// DSH has more than one kind of session id: UI sessions are `session-<uuid>`,
+// while IM dispatcher sessions (QQ, WeChat, Feishu bots) are `im-<hex>`. Both are
+// plain directory names under `sessions/<group>/`, so the pattern has to cover
+// both shapes — no separators, no dots, nothing that could climb out of the root.
+const SESSION_ID =
+  /^(?:session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|im-[0-9a-z][0-9a-z-]{7,63})$/i
 const MAX_BODY_BYTES = 8 * 1024
 
 /**
