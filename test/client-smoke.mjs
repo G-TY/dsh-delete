@@ -193,14 +193,19 @@ const modal = renderOverlay()
 assert.equal(modal.props.title, 'dshDelete.confirmTitle')
 assert.equal(modal.props.description, 'dshDelete.confirmDesc')
 assert.equal(modal.props.open, true)
+assert.equal(modal.props.className, 'dsh-delete-confirm')
 // No session-title line inside the dialog.
 assert.equal(modal.children.length, 0)
 
 const [cancelButton, confirmButton] = footerButtons(modal)
 assert.equal(cancelButton.props.variant, 'outline')
 assert.equal(cancelButton.props.className, undefined)
-assert.equal(confirmButton.props.variant, 'outline')
+assert.equal(confirmButton.props.variant, 'primary')
 assert.equal(confirmButton.props.className, 'dsh-delete-danger')
+// The destructive fill must out-specify DSH's own Button rules so the
+// stylesheet injection order cannot turn it back into a grey outline.
+assert.match(appended[0].textContent, /\.dsh-delete-confirm \.dsh-delete-danger:hover:not\(:disabled\)/)
+assert.match(appended[0].textContent, /box-shadow:\s*none/)
 
 confirmButton.props.onClick()
 await pendingRun

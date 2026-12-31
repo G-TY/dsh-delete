@@ -54,15 +54,26 @@ window.__ModuleLoader__.load({
       saveDone: 'Saved',
     }
 
+    // DSH's own Button hover rule has the same specificity as a single class,
+    // and its stylesheet can be injected after ours. Scoping through the
+    // dialog root (`.dsh-delete-confirm`) makes the destructive fill win in
+    // every state (idle / hover / active / disabled) regardless of order.
     const CSS = `
-      .dsh-delete-danger, .dsh-delete-danger:disabled {
+      .dsh-delete-confirm .dsh-delete-danger,
+      .dsh-delete-confirm .dsh-delete-danger:disabled {
         background: #d92d20;
         border-color: #d92d20;
+        box-shadow: none;
         color: #ffffff;
       }
-      .dsh-delete-danger:hover:not(:disabled) {
+      .dsh-delete-confirm .dsh-delete-danger:hover:not(:disabled) {
         background: #b42318;
         border-color: #b42318;
+        color: #ffffff;
+      }
+      .dsh-delete-confirm .dsh-delete-danger:active:not(:disabled) {
+        background: #912018;
+        border-color: #912018;
         color: #ffffff;
       }
     `
@@ -198,13 +209,14 @@ window.__ModuleLoader__.load({
             closeLabel: t('cancel'),
             title: t('confirmTitle'),
             description: t('confirmDesc'),
+            className: 'dsh-delete-confirm',
             footer: h(
               require('react').Fragment,
               null,
               h(Button, { variant: 'outline', onClick: () => settleConfirm(false) }, t('cancel')),
               h(
                 Button,
-                { variant: 'outline', className: 'dsh-delete-danger', onClick: () => settleConfirm(true) },
+                { variant: 'primary', className: 'dsh-delete-danger', onClick: () => settleConfirm(true) },
                 t('action'),
               ),
             ),

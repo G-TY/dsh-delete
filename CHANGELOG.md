@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Fixed the confirm dialog's 「删除对话」 button turning into a grey outline on hover: DSH 0.3.x stylesheet rules could win over the plugin's single-class rule. The destructive red fill is now scoped through the dialog root (`primary` variant + higher specificity), staying solid red at rest, darkening on hover and staying red when disabled.
+
 ## 0.4.2
 
 - IM dispatcher sessions (QQ / WeChat / Feishu bots, `im-<hex>` ids) can now be deleted: the id check used to accept only `session-<uuid>` and refused every IM row with 「会话 ID 不合法」. Separators and dots are still rejected.
